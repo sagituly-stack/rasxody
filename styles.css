@@ -28,8 +28,9 @@ h2 { font-size: 22px; margin: 0 0 10px; }
 }
 
 .card + .card { margin-top: 20px; }
-#report-month { text-transform: capitalize; }
-#report-total { font-weight: 600; overflow-wrap: anywhere; }
+#report-month, #report-previous-month { text-transform: capitalize; }
+#report-total { font-weight: 600; }
+#report-total, #report-previous-total, #report-difference { overflow-wrap: anywhere; }
 
 .intro { margin: 0 0 24px; color: #52636a; line-height: 1.5; }
 .field { margin-bottom: 20px; min-width: 0; }
