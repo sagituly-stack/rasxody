@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Запись к мастеру</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
 </head>
 <body>
   <main>
@@ -78,6 +79,49 @@
         </div>
         <button type="button" disabled aria-describedby="preview-note">Записать (позже)</button>
       </div>
+    </section>
+    <section class="card" aria-labelledby="report-title">
+      <h2 id="report-title">Отчёт за месяц</h2>
+      <p id="report-month"></p>
+      <p id="report-total" role="status"></p>
+      <p class="error" id="report-error" role="alert" hidden>Не удалось прочитать расходы.</p>
+
+      <h3>Новый расход</h3>
+      <form id="expense-form" novalidate>
+        <div class="field">
+          <label for="expense-amount">Сумма</label>
+          <input id="expense-amount" inputmode="numeric" aria-describedby="expense-amount-error" required>
+          <p class="error" id="expense-amount-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="expense-currency">Валюта</label>
+          <select id="expense-currency" aria-describedby="expense-currency-error" required>
+            <option value="KZT">Тенге (KZT)</option>
+            <option value="USD">Доллар (USD)</option>
+            <option value="EUR">Евро (EUR)</option>
+            <option value="RUB">Рубль (RUB)</option>
+          </select>
+          <p class="error" id="expense-currency-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="expense-category">Категория</label>
+          <select id="expense-category" aria-describedby="expense-category-error" required>
+            <option value="">Выберите категорию</option>
+            <option>Еда</option>
+            <option>Транспорт</option>
+            <option>Дом</option>
+            <option>Другое</option>
+          </select>
+          <p class="error" id="expense-category-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="expense-date">Дата расхода</label>
+          <input id="expense-date" type="date" min="0001-01-01" max="9999-12-31" aria-describedby="expense-date-error" required>
+          <p class="error" id="expense-date-error" hidden></p>
+        </div>
+        <button type="submit">Добавить расход</button>
+        <p id="form-status" role="status"></p>
+      </form>
     </section>
   </main>
 </body>

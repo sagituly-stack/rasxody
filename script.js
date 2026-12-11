@@ -1,18 +1,30 @@
 "use strict";
 
 const form = document.getElementById("expense-form");
-const amountField = document.getElementById("amount");
-const categoryField = document.getElementById("category");
-const dateField = document.getElementById("date");
+const amountField = document.getElementById("expense-amount");
+const currencyField = document.getElementById("expense-currency");
+const categoryField = document.getElementById("expense-category");
+const dateField = document.getElementById("expense-date");
 const statusMessage = document.getElementById("form-status");
+const reportMonth = document.getElementById("report-month");
+const reportTotal = document.getElementById("report-total");
+const reportError = document.getElementById("report-error");
 const categories = ["Еда", "Транспорт", "Дом", "Другое"];
+const currencyLabels = new Map([["KZT", "₸"], ["USD", "USD"], ["EUR", "EUR"], ["RUB", "RUB"]]);
+const expenseStorageKey = "rasxody.expenses.v1";
+const numberFormat = new Intl.NumberFormat("ru-RU");
+const monthFormat = new Intl.DateTimeFormat("ru-RU", { month: "long" });
+
+function localMonth(date) {
+  return `${String(date.getFullYear()).padStart(4, "0")}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+}
 
 const today = new Date();
-dateField.value = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+dateField.value = `${localMonth(today)}-${String(today.getDate()).padStart(2, "0")}`;
 
 function amountError(value) {
   const trimmed = value.trim();
-  if (!trimmed) return "Введите сумму в тенге.";
+  if (!trimmed) return "Введите сумму.";
   // Пробелы допускаются только как разделители групп из трёх цифр.
   if (!/^(?:[0-9]+|[0-9]{1,3}(?:[ \u00a0\u202f][0-9]{3})+)$/.test(trimmed)) {
     return "Введите целую сумму больше нуля, например 5 000.";
@@ -30,6 +42,43 @@ function validDate(value) {
   return day <= [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
 }
 
+function readExpenses() {
+  const saved = localStorage.getItem(expenseStorageKey);
+  const expenses = saved === null ? [] : JSON.parse(saved);
+  if (!Array.isArray(expenses) || !expenses.every((expense) =>
+    expense && Number.isSafeInteger(expense.amount) && expense.amount > 0 &&
+    typeof expense.category === "string" && expense.category.trim() &&
+    typeof expense.date === "string" && validDate(expense.date) &&
+    currencyLabels.has(expense.currency ?? "KZT")
+  )) {
+    throw new Error("Invalid saved expenses");
+  }
+  return expenses;
+}
+
+function renderMonthTotal(expenses) {
+  const now = new Date();
+  const month = localMonth(now);
+  reportMonth.textContent = `${monthFormat.format(now)} ${now.getFullYear()}`;
+  reportError.hidden = expenses !== null;
+  if (expenses === null) {
+    reportTotal.textContent = "";
+    return;
+  }
+
+  const totals = new Map();
+  for (const expense of expenses) {
+    if (expense.date.slice(0, 7) !== month) continue;
+    const currency = expense.currency ?? "KZT";
+    totals.set(currency, (totals.get(currency) ?? 0n) + BigInt(expense.amount));
+  }
+  const amounts = [];
+  for (const [currency, label] of currencyLabels) {
+    if (totals.has(currency)) amounts.push(`${numberFormat.format(totals.get(currency))} ${label}`);
+  }
+  reportTotal.textContent = `Итого ${amounts.join(" · ") || "0 ₸"}`;
+}
+
 function showError(field, message) {
   const hint = document.getElementById(`${field.id}-error`);
   hint.textContent = message;
@@ -39,7 +88,7 @@ function showError(field, message) {
 
 form.addEventListener("input", (event) => {
   statusMessage.textContent = "";
-  if ([amountField, categoryField, dateField].includes(event.target)) {
+  if ([amountField, currencyField, categoryField, dateField].includes(event.target)) {
     showError(event.target, "");
   }
 });
@@ -49,6 +98,7 @@ form.addEventListener("submit", (event) => {
   statusMessage.textContent = "";
   const checks = [
     [amountField, amountError(amountField.value)],
+    [currencyField, currencyLabels.has(currencyField.value) ? "" : "Выберите валюту."],
     [categoryField, categories.includes(categoryField.value) ? "" : "Выберите категорию."],
     [dateField, validDate(dateField.value) ? "" : "Укажите правильную дату."],
   ];
@@ -58,5 +108,34 @@ form.addEventListener("submit", (event) => {
     invalid[0].focus();
     return;
   }
-  statusMessage.textContent = "Данные верны";
+  let expenses;
+  try {
+    expenses = readExpenses();
+  } catch {
+    renderMonthTotal(null);
+    return;
+  }
+
+  expenses.push({
+    amount: Number(amountField.value.trim().replace(/[ \u00a0\u202f]/g, "")),
+    currency: currencyField.value,
+    category: categoryField.value,
+    date: dateField.value,
+  });
+  try {
+    localStorage.setItem(expenseStorageKey, JSON.stringify(expenses));
+  } catch {
+    statusMessage.textContent = "Не удалось сохранить расход.";
+    return;
+  }
+
+  amountField.value = "";
+  statusMessage.textContent = "Расход добавлен.";
+  renderMonthTotal(expenses);
 });
+
+try {
+  renderMonthTotal(readExpenses());
+} catch {
+  renderMonthTotal(null);
+}
