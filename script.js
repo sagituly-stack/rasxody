@@ -9,10 +9,6 @@ const statusMessage = document.getElementById("form-status");
 const reportMonth = document.getElementById("report-month");
 const reportTotal = document.getElementById("report-total");
 const reportError = document.getElementById("report-error");
-const reportComparison = document.getElementById("report-comparison");
-const reportPreviousMonth = document.getElementById("report-previous-month");
-const reportPreviousTotal = document.getElementById("report-previous-total");
-const reportDifference = document.getElementById("report-difference");
 const categories = ["Еда", "Транспорт", "Дом", "Другое"];
 const currencyLabels = new Map([["KZT", "₸"], ["USD", "USD"], ["EUR", "EUR"], ["RUB", "RUB"]]);
 const expenseStorageKey = "rasxody.expenses.v1";
@@ -60,64 +56,27 @@ function readExpenses() {
   return expenses;
 }
 
-function formatAmount(amount, currency) {
-  return `${numberFormat.format(amount)} ${currencyLabels.get(currency)}`;
-}
-
-function renderMonthlyReport(expenses) {
+function renderMonthTotal(expenses) {
   const now = new Date();
-  const previous = new Date(now);
-  previous.setDate(1);
-  previous.setMonth(previous.getMonth() - 1);
+  const month = localMonth(now);
   reportMonth.textContent = `${monthFormat.format(now)} ${now.getFullYear()}`;
   reportError.hidden = expenses !== null;
-  reportComparison.hidden = expenses === null;
   if (expenses === null) {
     reportTotal.textContent = "";
     return;
   }
 
-  const currentTotals = new Map();
-  const previousTotals = new Map();
-  const totalsByMonth = new Map([
-    [localMonth(now), currentTotals],
-    [localMonth(previous), previousTotals],
-  ]);
+  const totals = new Map();
   for (const expense of expenses) {
-    const totals = totalsByMonth.get(expense.date.slice(0, 7));
-    if (!totals) continue;
+    if (expense.date.slice(0, 7) !== month) continue;
     const currency = expense.currency ?? "KZT";
     totals.set(currency, (totals.get(currency) ?? 0n) + BigInt(expense.amount));
   }
-
-  const currencies = [...currencyLabels.keys()].filter((currency) =>
-    currentTotals.has(currency) || previousTotals.has(currency)
-  );
-  if (currencies.length === 0) currencies.push("KZT");
-
-  const currentAmounts = [];
-  const previousAmounts = [];
-  const differences = [];
-  for (const currency of currencies) {
-    const currentAmount = currentTotals.get(currency) ?? 0n;
-    const previousAmount = previousTotals.get(currency) ?? 0n;
-    currentAmounts.push(formatAmount(currentAmount, currency));
-    previousAmounts.push(formatAmount(previousAmount, currency));
-
-    const difference = currentAmount - previousAmount;
-    if (difference > 0n) {
-      differences.push(`Больше на ${formatAmount(difference, currency)}`);
-    } else if (difference < 0n) {
-      differences.push(`Меньше на ${formatAmount(-difference, currency)}`);
-    } else {
-      differences.push(currencies.length === 1 ? "Без изменений" : `Без изменений (${currency})`);
-    }
+  const amounts = [];
+  for (const [currency, label] of currencyLabels) {
+    if (totals.has(currency)) amounts.push(`${numberFormat.format(totals.get(currency))} ${label}`);
   }
-
-  reportTotal.textContent = `Итого ${currentAmounts.join(" · ")}`;
-  reportPreviousMonth.textContent = `${monthFormat.format(previous)} ${previous.getFullYear()}`;
-  reportPreviousTotal.textContent = `Итого ${previousAmounts.join(" · ")}`;
-  reportDifference.textContent = differences.join(" · ");
+  reportTotal.textContent = `Итого ${amounts.join(" · ") || "0 ₸"}`;
 }
 
 function showError(field, message) {
@@ -153,7 +112,7 @@ form.addEventListener("submit", (event) => {
   try {
     expenses = readExpenses();
   } catch {
-    renderMonthlyReport(null);
+    renderMonthTotal(null);
     return;
   }
 
@@ -172,11 +131,11 @@ form.addEventListener("submit", (event) => {
 
   amountField.value = "";
   statusMessage.textContent = "Расход добавлен.";
-  renderMonthlyReport(expenses);
+  renderMonthTotal(expenses);
 });
 
 try {
-  renderMonthlyReport(readExpenses());
+  renderMonthTotal(readExpenses());
 } catch {
-  renderMonthlyReport(null);
+  renderMonthTotal(null);
 }
