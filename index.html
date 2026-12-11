@@ -81,10 +81,18 @@
       </div>
     </section>
     <section class="card" aria-labelledby="report-title">
-      <h2 id="report-title">Отчёт за месяц</h2>
-      <p id="report-month"></p>
-      <p id="report-total" role="status"></p>
+      <div id="report-summary">
+        <h2 id="report-title">Отчёт за месяц</h2>
+        <p id="report-month"></p>
+        <p id="report-total" role="status"></p>
+      </div>
       <p class="error" id="report-error" role="alert" hidden>Не удалось прочитать расходы.</p>
+      <button type="button" id="report-copy" disabled>Скопировать отчёт</button>
+      <p id="report-copy-status" role="status"></p>
+      <div id="report-copy-fallback" hidden>
+        <label for="report-copy-text">Выделите текст и скопируйте вручную</label>
+        <textarea id="report-copy-text" rows="8" readonly></textarea>
+      </div>
 
       <h3>Новый расход</h3>
       <form id="expense-form" novalidate>

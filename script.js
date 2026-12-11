@@ -6,9 +6,14 @@ const currencyField = document.getElementById("expense-currency");
 const categoryField = document.getElementById("expense-category");
 const dateField = document.getElementById("expense-date");
 const statusMessage = document.getElementById("form-status");
+const reportSummary = document.getElementById("report-summary");
 const reportMonth = document.getElementById("report-month");
 const reportTotal = document.getElementById("report-total");
 const reportError = document.getElementById("report-error");
+const reportCopyButton = document.getElementById("report-copy");
+const reportCopyStatus = document.getElementById("report-copy-status");
+const reportCopyFallback = document.getElementById("report-copy-fallback");
+const reportCopyText = document.getElementById("report-copy-text");
 const categories = ["Еда", "Транспорт", "Дом", "Другое"];
 const currencyLabels = new Map([["KZT", "₸"], ["USD", "USD"], ["EUR", "EUR"], ["RUB", "RUB"]]);
 const expenseStorageKey = "rasxody.expenses.v1";
@@ -61,6 +66,10 @@ function renderMonthTotal(expenses) {
   const month = localMonth(now);
   reportMonth.textContent = `${monthFormat.format(now)} ${now.getFullYear()}`;
   reportError.hidden = expenses !== null;
+  reportCopyButton.disabled = expenses === null;
+  reportCopyStatus.textContent = "";
+  reportCopyFallback.hidden = true;
+  reportCopyText.value = "";
   if (expenses === null) {
     reportTotal.textContent = "";
     return;
@@ -78,6 +87,29 @@ function renderMonthTotal(expenses) {
   }
   reportTotal.textContent = `Итого ${amounts.join(" · ") || "0 ₸"}`;
 }
+
+reportCopyButton.addEventListener("click", async () => {
+  const summary = reportSummary.innerText.trim();
+  reportCopyStatus.textContent = "";
+  reportCopyFallback.hidden = true;
+  reportCopyText.value = "";
+
+  try {
+    await navigator.clipboard.writeText(summary);
+  } catch {
+    if (reportCopyButton.disabled || reportSummary.innerText.trim() !== summary) return;
+    reportCopyStatus.textContent = "Не удалось скопировать автоматически.";
+    reportCopyText.value = summary;
+    reportCopyFallback.hidden = false;
+    reportCopyText.focus();
+    reportCopyText.select();
+    return;
+  }
+
+  if (!reportCopyButton.disabled && reportSummary.innerText.trim() === summary) {
+    reportCopyStatus.textContent = "Отчёт скопирован";
+  }
+});
 
 function showError(field, message) {
   const hint = document.getElementById(`${field.id}-error`);
