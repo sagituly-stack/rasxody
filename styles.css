@@ -1,0 +1,60 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #1d2d35;
+  background: #f2f5f4;
+  font-synthesis: none;
+}
+
+* { box-sizing: border-box; }
+
+body { margin: 0; }
+
+main {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 32px 16px;
+}
+
+.eyebrow { color: #386254; margin: 0 0 8px; }
+h1 { font-size: 30px; margin: 0 0 24px; }
+h2 { font-size: 22px; margin: 0 0 10px; }
+
+.card {
+  background: #fff;
+  border: 1px solid #d6e0dc;
+  border-radius: 16px;
+  padding: 24px;
+}
+
+.intro { margin: 0 0 24px; color: #52636a; line-height: 1.5; }
+.field { margin-bottom: 20px; min-width: 0; }
+label { display: block; margin-bottom: 8px; font-weight: 600; }
+label span { font-size: 14px; font-weight: 400; color: #52636a; }
+
+input, select, textarea, button {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  border: 1px solid #82978e;
+  border-radius: 8px;
+  padding: 11px 12px;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+}
+
+textarea { resize: vertical; }
+button { background: #21634c; color: #fff; border-color: #21634c; font-weight: 600; cursor: pointer; }
+button:hover { background: #194f3c; }
+:focus-visible { outline: 3px solid #327ab3; outline-offset: 3px; }
+[aria-invalid="true"] { border-color: #b12626; }
+.error { margin: 8px 0 0; color: #a41f1f; font-size: 14px; line-height: 1.4; }
+#form-status { margin: 16px 0 0; color: #21634c; overflow-wrap: anywhere; }
+#form-status:empty { display: none; }
+
+@media (max-width: 400px) {
+  main { padding-top: 24px; }
+  .card { padding: 20px 16px; }
+}
