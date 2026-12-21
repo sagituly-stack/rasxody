@@ -19,6 +19,9 @@ const currencyLabels = new Map([["KZT", "₸"], ["USD", "USD"], ["EUR", "EUR"], 
 const expenseStorageKey = "rasxody.expenses.v1";
 const numberFormat = new Intl.NumberFormat("ru-RU");
 const monthFormat = new Intl.DateTimeFormat("ru-RU", { month: "long" });
+// Храним итог в целых долях, чтобы складывать суммы без округления.
+const amountFractionDigits = 16;
+const amountScale = 10n ** BigInt(amountFractionDigits);
 
 function localMonth(date) {
   return `${String(date.getFullYear()).padStart(4, "0")}-${String(date.getMonth() + 1).padStart(2, "0")}`;
@@ -27,16 +30,31 @@ function localMonth(date) {
 const today = new Date();
 dateField.value = `${localMonth(today)}-${String(today.getDate()).padStart(2, "0")}`;
 
-function amountError(value) {
+function parseAmount(value) {
   const trimmed = value.trim();
-  if (!trimmed) return "Введите сумму.";
   // Пробелы допускаются только как разделители групп из трёх цифр.
-  if (!/^(?:[0-9]+|[0-9]{1,3}(?:[ \u00a0\u202f][0-9]{3})+)$/.test(trimmed)) {
-    return "Введите целую сумму больше нуля, например 5 000.";
+  if (!/^(?:[0-9]+|[0-9]{1,3}(?:[ \u00a0\u202f][0-9]{3})+)(?:[.,][0-9]+)?$/.test(trimmed)) {
+    return NaN;
   }
-  const amount = Number(trimmed.replace(/[ \u00a0\u202f]/g, ""));
-  if (!Number.isSafeInteger(amount)) return "Сумма слишком большая. Введите меньшее число.";
-  return amount > 0 ? "" : "Сумма должна быть больше нуля.";
+  return Number(trimmed.replace(/[ \u00a0\u202f]/g, "").replace(",", "."));
+}
+
+function amountError(amount) {
+  if (Number.isNaN(amount) || amount < 1 || amount > 10_000_000) {
+    return "Введите сумму от 1 до 10 000 000";
+  }
+  return "";
+}
+
+function scaledAmount(amount) {
+  const [whole, fraction = ""] = String(amount).split(".");
+  return BigInt(whole) * amountScale + BigInt(fraction.padEnd(amountFractionDigits, "0"));
+}
+
+function formatTotal(total) {
+  const whole = numberFormat.format(total / amountScale);
+  const fraction = String(total % amountScale).padStart(amountFractionDigits, "0").replace(/0+$/, "");
+  return fraction ? `${whole},${fraction}` : whole;
 }
 
 function validDate(value) {
@@ -51,7 +69,8 @@ function readExpenses() {
   const saved = localStorage.getItem(expenseStorageKey);
   const expenses = saved === null ? [] : JSON.parse(saved);
   if (!Array.isArray(expenses) || !expenses.every((expense) =>
-    expense && Number.isSafeInteger(expense.amount) && expense.amount > 0 &&
+    expense && Number.isFinite(expense.amount) && expense.amount >= 1 &&
+    expense.amount <= Number.MAX_SAFE_INTEGER &&
     typeof expense.category === "string" && expense.category.trim() &&
     typeof expense.date === "string" && validDate(expense.date) &&
     currencyLabels.has(expense.currency ?? "KZT")
@@ -79,11 +98,11 @@ function renderMonthTotal(expenses) {
   for (const expense of expenses) {
     if (expense.date.slice(0, 7) !== month) continue;
     const currency = expense.currency ?? "KZT";
-    totals.set(currency, (totals.get(currency) ?? 0n) + BigInt(expense.amount));
+    totals.set(currency, (totals.get(currency) ?? 0n) + scaledAmount(expense.amount));
   }
   const amounts = [];
   for (const [currency, label] of currencyLabels) {
-    if (totals.has(currency)) amounts.push(`${numberFormat.format(totals.get(currency))} ${label}`);
+    if (totals.has(currency)) amounts.push(`${formatTotal(totals.get(currency))} ${label}`);
   }
   reportTotal.textContent = `Итого ${amounts.join(" · ") || "0 ₸"}`;
 }
@@ -120,7 +139,9 @@ function showError(field, message) {
 
 form.addEventListener("input", (event) => {
   statusMessage.textContent = "";
-  if ([amountField, currencyField, categoryField, dateField].includes(event.target)) {
+  if (event.target === amountField && amountField.getAttribute("aria-invalid") === "true") {
+    showError(amountField, amountError(parseAmount(amountField.value)));
+  } else if ([currencyField, categoryField, dateField].includes(event.target)) {
     showError(event.target, "");
   }
 });
@@ -128,8 +149,9 @@ form.addEventListener("input", (event) => {
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   statusMessage.textContent = "";
+  const amount = parseAmount(amountField.value);
   const checks = [
-    [amountField, amountError(amountField.value)],
+    [amountField, amountError(amount)],
     [currencyField, currencyLabels.has(currencyField.value) ? "" : "Выберите валюту."],
     [categoryField, categories.includes(categoryField.value) ? "" : "Выберите категорию."],
     [dateField, validDate(dateField.value) ? "" : "Укажите правильную дату."],
@@ -149,7 +171,7 @@ form.addEventListener("submit", (event) => {
   }
 
   expenses.push({
-    amount: Number(amountField.value.trim().replace(/[ \u00a0\u202f]/g, "")),
+    amount,
     currency: currencyField.value,
     category: categoryField.value,
     date: dateField.value,
