@@ -1,6 +1,7 @@
 ﻿import { createRoot } from 'react-dom/client'
 import { CalendarPlus, ReceiptText, Scissors } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { AppointmentDialog } from '@/components/AppointmentDialog'
 import { Card, CardDescription, CardHeader } from '@/components/ui/card'
 import '@/index.css'
 
@@ -9,6 +10,7 @@ const sections = [
     title: 'Новая запись',
     icon: CalendarPlus,
     badge: 'Макет',
+    action: <AppointmentDialog />,
     description: 'Записи пока не сохраняются.',
   },
   {
@@ -18,7 +20,7 @@ const sections = [
   },
 ]
 
-function SectionCard({ title, icon: Icon, badge, description }) {
+function SectionCard({ title, icon: Icon, badge, description, action }) {
   return (
     <Card className="rounded-2xl text-[#1d2d35] ring-[#d6e0dc] sm:[--card-spacing:24px]">
       <CardHeader className="gap-3">
@@ -32,6 +34,7 @@ function SectionCard({ title, icon: Icon, badge, description }) {
         <CardDescription className="text-base leading-6 text-[#52636a]">
           {description}
         </CardDescription>
+        {action}
       </CardHeader>
     </Card>
   )
